@@ -1,0 +1,541 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>SWI Classification — ML Results · Catalonia</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=Fraunces:ital,opsz,wght@0,9..144,300;0,9..144,600;1,9..144,300&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.js"></script>
+<style>
+:root{
+  --bg:#f4f1eb;--surface:#fff;--ink:#1a1a18;--ink2:#5a5a54;--ink3:#9a9a90;
+  --border:rgba(26,26,24,.10);--r:6px;
+  --ter:#1a4a3a;--tordera:#2a3d6b;--accent:#c8a96e;
+  --fresh:#1D9E75;--brackish:#EF9F27;--saline:#E24B4A;
+  --rf:#378ADD;--gb:#7b3fa0;
+}
+*{box-sizing:border-box;margin:0;padding:0;}
+body{font-family:'DM Mono',monospace;background:var(--bg);color:var(--ink);}
+
+header{background:var(--ink);color:#fff;padding:1.75rem 2rem;display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:space-between;gap:1rem;}
+header h1{font-family:'Fraunces',serif;font-size:clamp(1.3rem,3vw,2.2rem);font-weight:300;line-height:1.1;letter-spacing:-0.02em;}
+header h1 em{font-style:italic;color:var(--accent);}
+header p{font-size:.68rem;color:rgba(255,255,255,.4);max-width:480px;line-height:1.7;margin-top:.35rem;}
+.hdr-right{text-align:right;font-size:.66rem;color:rgba(255,255,255,.32);line-height:2.1;}
+.hdr-right strong{color:rgba(255,255,255,.6);}
+
+/* case switcher */
+.switcher{display:flex;background:var(--surface);border-bottom:1px solid var(--border);}
+.case-btn{flex:1;padding:1rem 1.5rem;border:none;background:none;cursor:pointer;font-family:'DM Mono',monospace;font-size:.72rem;letter-spacing:.05em;text-transform:uppercase;color:var(--ink3);border-bottom:3px solid transparent;transition:all .2s;text-align:left;}
+.case-btn:hover{color:var(--ink);background:rgba(0,0,0,.02);}
+.case-btn.active-ter{color:var(--ter);border-bottom-color:var(--ter);background:rgba(26,74,58,.03);}
+.case-btn.active-tordera{color:var(--tordera);border-bottom-color:var(--tordera);background:rgba(42,61,107,.03);}
+.river-name{font-family:'Fraunces',serif;font-size:1.1rem;font-weight:300;display:block;margin-bottom:.15rem;}
+.river-sub{font-size:.61rem;opacity:.7;}
+
+/* metrics */
+.metrics{display:grid;grid-template-columns:repeat(6,1fr);border-bottom:1px solid var(--border);background:var(--surface);}
+.metric{padding:.85rem 1rem;border-right:1px solid var(--border);}
+.metric:last-child{border-right:none;}
+.metric-label{font-size:.58rem;letter-spacing:.08em;text-transform:uppercase;color:var(--ink3);margin-bottom:.25rem;}
+.metric-value{font-family:'Fraunces',serif;font-size:1.6rem;font-weight:600;line-height:1;}
+.metric-sub{font-size:.6rem;color:var(--ink3);margin-top:.2rem;}
+
+/* nav + panels */
+.main{display:grid;grid-template-columns:200px 1fr;min-height:calc(100vh - 270px);}
+nav{background:var(--surface);border-right:1px solid var(--border);padding:1.1rem 0;}
+nav ul{list-style:none;}
+nav li a{display:flex;align-items:center;gap:9px;padding:.6rem 1.2rem;font-size:.68rem;letter-spacing:.04em;text-decoration:none;color:var(--ink2);text-transform:uppercase;border-left:2px solid transparent;transition:all .15s;}
+nav li a:hover{color:var(--ink);background:rgba(0,0,0,.02);}
+nav li a.active{border-left-color:var(--active-color,var(--ter));color:var(--active-color,var(--ter));background:var(--active-bg,rgba(26,74,58,.06));}
+.dot{width:7px;height:7px;border-radius:50%;flex-shrink:0;}
+
+.panel{display:none;padding:1.6rem 1.8rem;}
+.panel.active{display:block;}
+.panel-title{font-family:'Fraunces',serif;font-size:1.35rem;font-weight:300;margin-bottom:.25rem;}
+.panel-sub{font-size:.68rem;color:var(--ink3);margin-bottom:1.3rem;line-height:1.7;max-width:700px;}
+
+/* model toggle */
+.model-toggle{display:flex;border:1px solid var(--border);border-radius:var(--r);overflow:hidden;width:fit-content;margin-bottom:1.1rem;}
+.model-btn{padding:6px 18px;border:none;background:none;cursor:pointer;font-family:'DM Mono',monospace;font-size:.7rem;color:var(--ink3);transition:all .15s;}
+.model-btn.active-rf{background:rgba(55,138,221,.12);color:var(--rf);font-weight:500;}
+.model-btn.active-gb{background:rgba(123,63,160,.12);color:var(--gb);font-weight:500;}
+
+/* chart wraps */
+.chart-wrap{position:relative;width:100%;height:340px;margin-bottom:1.2rem;}
+.chart-wrap-sm{position:relative;width:100%;height:260px;margin-bottom:1rem;}
+.chart-wrap-tall{position:relative;width:100%;height:480px;margin-bottom:1.2rem;}
+
+/* cards */
+.cards-2{display:grid;grid-template-columns:1fr 1fr;gap:1rem;margin-bottom:1.2rem;}
+.cards-3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:1rem;margin-bottom:1.2rem;}
+.card{background:var(--surface);border:1px solid var(--border);border-radius:var(--r);padding:1rem 1.15rem;}
+.card-title{font-size:.59rem;text-transform:uppercase;letter-spacing:.08em;color:var(--ink3);margin-bottom:.6rem;}
+.card table{width:100%;font-size:.68rem;border-collapse:collapse;}
+.card td{padding:4px 0;color:var(--ink2);border-bottom:1px solid var(--border);}
+.card td:last-child{text-align:right;color:var(--ink);font-weight:500;}
+.card tr:last-child td{border-bottom:none;}
+
+/* confusion matrix */
+.cm-grid{display:grid;gap:2px;margin-bottom:.75rem;}
+.cm-cell{display:flex;align-items:center;justify-content:center;border-radius:4px;font-size:.75rem;font-weight:500;aspect-ratio:1;min-height:48px;}
+.cm-label{font-size:.62rem;color:var(--ink3);text-align:center;padding:4px 2px;}
+
+/* alert box */
+.alert{border:1px solid;border-radius:var(--r);padding:.8rem 1rem;font-size:.69rem;line-height:1.7;margin-bottom:1.1rem;}
+.alert-warn{background:rgba(239,159,39,.08);border-color:rgba(239,159,39,.35);color:#7a5a00;}
+.alert-info{background:rgba(55,138,221,.07);border-color:rgba(55,138,221,.3);color:#1a3a6a;}
+.alert-good{background:rgba(29,158,117,.08);border-color:rgba(29,158,117,.3);color:#0a4a30;}
+.alert strong{font-weight:600;}
+
+/* feature bar */
+.feat-bar-wrap{margin-bottom:3px;}
+.feat-label{font-size:.63rem;color:var(--ink2);margin-bottom:2px;display:flex;justify-content:space-between;}
+.feat-bar-bg{background:var(--bg);border-radius:2px;height:9px;overflow:hidden;}
+.feat-bar-fill{height:100%;border-radius:2px;transition:width .4s ease;}
+
+.note{font-size:.64rem;color:var(--ink3);line-height:1.7;border-left:2px solid var(--border);padding-left:.65rem;margin-top:.6rem;}
+
+@media(max-width:768px){
+  .main{grid-template-columns:1fr;}
+  nav{display:flex;overflow-x:auto;border-right:none;border-bottom:1px solid var(--border);padding:0;}
+  nav ul{display:flex;}
+  nav li a{border-left:none;border-bottom:2px solid transparent;padding:.8rem 1rem;white-space:nowrap;}
+  nav li a.active{border-bottom-color:var(--active-color);border-left:none;}
+  .metrics{grid-template-columns:repeat(3,1fr);}
+  .metric{border-right:none;border-bottom:1px solid var(--border);}
+  .cards-2,.cards-3{grid-template-columns:1fr;}
+}
+</style>
+</head>
+<body>
+
+<header>
+  <div>
+    <h1>SWI <em>Machine Learning</em><br>Classification Results</h1>
+    <p>Predicting groundwater salinity class (fresh / brackish / saline) from antecedent meteorological and soil drivers. Random Forest & Gradient Boosting with 5-fold stratified cross-validation.</p>
+  </div>
+  <div class="hdr-right">
+    <strong>Target</strong> · Cl-based class (250 / 1000 mg/L thresholds)<br>
+    <strong>Features</strong> · 85 · distance, depth, meteo lags 7/30/90/180d<br>
+    <strong>CV</strong> · 5-fold stratified · balanced class weights<br>
+    Catalonia, Spain · 2007–2026
+  </div>
+</header>
+
+<div class="switcher">
+  <button class="case-btn active-ter" id="btn-ter" onclick="switchCase('ter')">
+    <span class="river-name">Ter</span>
+    <span class="river-sub">360 obs · 316 fresh · 19 brackish · 25 saline</span>
+  </button>
+  <button class="case-btn" id="btn-tordera" onclick="switchCase('tordera')">
+    <span class="river-name">Tordera</span>
+    <span class="river-sub">293 obs · 281 fresh · 10 brackish · 2 saline</span>
+  </button>
+</div>
+
+<div class="metrics" id="metrics"></div>
+
+<div class="main">
+  <nav id="sideNav">
+    <ul>
+      <li><a href="#" class="active nav-link" onclick="showPanel('overview',this)" data-panel="overview"><span class="dot" style="background:var(--accent)"></span>Overview</a></li>
+      <li><a href="#" class="nav-link" onclick="showPanel('confusion',this)" data-panel="confusion"><span class="dot" style="background:var(--saline)"></span>Confusion matrix</a></li>
+      <li><a href="#" class="nav-link" onclick="showPanel('importance',this)" data-panel="importance"><span class="dot" style="background:var(--rf)"></span>Feature importance</a></li>
+      <li><a href="#" class="nav-link" onclick="showPanel('perclass',this)" data-panel="perclass"><span class="dot" style="background:var(--brackish)"></span>Per-class metrics</a></li>
+      <li><a href="#" class="nav-link" onclick="showPanel('methodology',this)" data-panel="methodology"><span class="dot" style="background:#888"></span>Methodology</a></li>
+    </ul>
+  </nav>
+
+  <!-- OVERVIEW -->
+  <div class="panel active" id="panel-overview">
+    <p class="panel-title">Model performance overview</p>
+    <p class="panel-sub">5-fold stratified cross-validation results. Balanced accuracy accounts for class imbalance; macro-F1 weights all three classes equally regardless of frequency.</p>
+    <div id="overviewAlerts"></div>
+    <div class="cards-2">
+      <div class="card"><div class="card-title">Random Forest</div><table id="rfMetrics"></table></div>
+      <div class="card"><div class="card-title">Gradient Boosting</div><table id="gbMetrics"></table></div>
+    </div>
+    <div class="chart-wrap"><canvas id="overviewChart"></canvas></div>
+    <p class="note">Accuracy is inflated by class dominance (fresh ≫ brackish/saline). Balanced accuracy and macro-F1 are the reliable metrics here.</p>
+  </div>
+
+  <!-- CONFUSION MATRIX -->
+  <div class="panel" id="panel-confusion">
+    <p class="panel-title">Confusion matrix</p>
+    <p class="panel-sub">Aggregated across all 5 CV folds. Rows = true class, columns = predicted class. Off-diagonal cells are misclassifications.</p>
+    <div class="model-toggle">
+      <button class="model-btn active-rf" id="cmbtn-rf" onclick="setCMModel('rf')">Random Forest</button>
+      <button class="model-btn" id="cmbtn-gb" onclick="setCMModel('gb')">Gradient Boosting</button>
+    </div>
+    <div class="cards-2">
+      <div>
+        <div id="cmGrid" style="display:inline-block;"></div>
+        <p class="note" id="cmNote" style="margin-top:.8rem;"></p>
+      </div>
+      <div class="card" style="align-self:start;">
+        <div class="card-title">Misclassification analysis</div>
+        <table id="cmAnalysis"></table>
+      </div>
+    </div>
+  </div>
+
+  <!-- FEATURE IMPORTANCE -->
+  <div class="panel" id="panel-importance">
+    <p class="panel-title">Feature importance</p>
+    <p class="panel-sub">Two complementary methods. MDI (Mean Decrease Impurity) from the full-dataset Random Forest. Permutation importance measures the drop in balanced accuracy when each feature is randomly shuffled on a held-out split — more reliable for high-cardinality features.</p>
+    <div class="model-toggle">
+      <button class="model-btn active-rf" id="fibtn-mdi" onclick="setFIMode('mdi')">MDI (Gini)</button>
+      <button class="model-btn" id="fibtn-perm" onclick="setFIMode('perm')">Permutation</button>
+    </div>
+    <div id="featureImportanceBars"></div>
+    <p class="note" id="fiNote"></p>
+  </div>
+
+  <!-- PER-CLASS METRICS -->
+  <div class="panel" id="panel-perclass">
+    <p class="panel-title">Per-class metrics</p>
+    <p class="panel-sub">Precision, recall and F1-score for each salinity class across both models. Aggregated from 5 CV folds.</p>
+    <div class="chart-wrap-tall"><canvas id="perclassChart"></canvas></div>
+    <div class="cards-3" id="perclassCards"></div>
+  </div>
+
+  <!-- METHODOLOGY -->
+  <div class="panel" id="panel-methodology">
+    <p class="panel-title">Methodology</p>
+    <p class="panel-sub">Design decisions and scientific rationale for the ML pipeline.</p>
+
+    <div class="card" style="margin-bottom:1rem;">
+      <div class="card-title">Feature engineering</div>
+      <table>
+        <tr><td>Lag windows</td><td>7d · 30d · 90d · 180d</td></tr>
+        <tr><td>Precip / PET / ET0</td><td>sum over window</td></tr>
+        <tr><td>Temp · humidity · wind · radiation</td><td>mean over window</td></tr>
+        <tr><td>Soil moisture (4 depths)</td><td>mean over window</td></tr>
+        <tr><td>Soil temperature (4 depths)</td><td>mean over window</td></tr>
+        <tr><td>Water balance (P − PET)</td><td>sum over window</td></tr>
+        <tr><td>Static features</td><td>distance_coast_m · depth · doy · year · month</td></tr>
+        <tr><td>Total features</td><td>85</td></tr>
+      </table>
+    </div>
+
+    <div class="cards-2">
+      <div class="card">
+        <div class="card-title">Class thresholds (Cl⁻ mg/L)</div>
+        <table>
+          <tr><td>Fresh</td><td style="color:var(--fresh)">&lt; 250 mg/L</td></tr>
+          <tr><td>Brackish</td><td style="color:var(--brackish)">250 – 1000 mg/L</td></tr>
+          <tr><td>Saline</td><td style="color:var(--saline)">&gt; 1000 mg/L</td></tr>
+        </table>
+      </div>
+      <div class="card">
+        <div class="card-title">Model configuration</div>
+        <table>
+          <tr><td>RF n_estimators</td><td>200 (CV) · 500 (importance)</td></tr>
+          <tr><td>RF class_weight</td><td>balanced</td></tr>
+          <tr><td>GB n_estimators</td><td>200</td></tr>
+          <tr><td>GB max_depth</td><td>4</td></tr>
+          <tr><td>GB learning_rate</td><td>0.05</td></tr>
+          <tr><td>GB imbalance</td><td>sample_weight (balanced)</td></tr>
+          <tr><td>CV strategy</td><td>StratifiedKFold · 5 folds</td></tr>
+        </table>
+      </div>
+    </div>
+
+    <div class="alert alert-warn" style="margin-top:0;">
+      <strong>Tordera — severe class imbalance warning.</strong> Only 2 saline and 10 brackish observations out of 293 total. No model can reliably learn the minority classes with this distribution. Results for fresh class are valid; brackish/saline predictions are not meaningful. More balanced sampling or combining both datasets is recommended before deployment.
+    </div>
+    <div class="alert alert-good" style="margin-top:.75rem;">
+      <strong>Ter — Gradient Boosting performs well.</strong> Macro-F1 = 0.73, balanced accuracy = 0.71 with 5-fold CV. The brackish class remains the hardest (F1 = 0.32), which is expected given only 19 observations. The saline class achieves F1 = 0.91, strongly driven by distance_coast_m and depth as static predictors.
+    </div>
+    <div class="alert alert-info" style="margin-top:.75rem;">
+      <strong>Key drivers identified.</strong> Distance from coast and depth dominate both MDI and permutation importance — these are the primary physical controls. Among the meteorological features, 30d precipitation and deep soil moisture (100–255 cm) emerge as the most hydrogeologically meaningful lags, consistent with the expected aquifer response time.
+    </div>
+  </div>
+</div>
+
+<script>
+const RESULTS = {"ter": {"RandomForest": {"cv_accuracy_mean": 0.875, "cv_accuracy_std": 0.0176, "cv_balanced_acc_mean": 0.406, "cv_macro_f1_mean": 0.4354, "cv_macro_f1_std": 0.036, "confusion_matrix": [[309, 6, 1], [19, 0, 0], [17, 2, 6]], "class_names": ["fresh", "brackish", "saline"], "classification_report": {"fresh": {"precision": 0.8956521739130435, "recall": 0.9778481012658228, "f1-score": 0.9349470499243571, "support": 316.0}, "brackish": {"precision": 0.0, "recall": 0.0, "f1-score": 0.0, "support": 19.0}, "saline": {"precision": 0.8571428571428571, "recall": 0.24, "f1-score": 0.375, "support": 25.0}, "accuracy": 0.875, "macro avg": {"precision": 0.5842650103519669, "recall": 0.4059493670886076, "f1-score": 0.43664901664145234, "support": 360.0}, "weighted avg": {"precision": 0.8457073844030366, "recall": 0.875, "f1-score": 0.8467174104891578, "support": 360.0}}}, "GradientBoosting": {"cv_accuracy_mean": 0.9167, "cv_accuracy_std": 0.0291, "cv_balanced_acc_mean": 0.7052, "cv_macro_f1_mean": 0.7269, "cv_macro_f1_std": 0.0804, "confusion_matrix": [[303, 13, 0], [13, 6, 0], [4, 0, 21]], "class_names": ["fresh", "brackish", "saline"], "classification_report": {"fresh": {"precision": 0.946875, "recall": 0.9588607594936709, "f1-score": 0.9528301886792453, "support": 316.0}, "brackish": {"precision": 0.3157894736842105, "recall": 0.3157894736842105, "f1-score": 0.3157894736842105, "support": 19.0}, "saline": {"precision": 1.0, "recall": 0.84, "f1-score": 0.9130434782608695, "support": 25.0}, "accuracy": 0.9166666666666666, "macro avg": {"precision": 0.7542214912280701, "recall": 0.7048834110592938, "f1-score": 0.7272210468747752, "support": 360.0}, "weighted avg": {"precision": 0.9172569444444445, "recall": 0.9166666666666666, "f1-score": 0.9164456293865645, "support": 360.0}}}, "feature_importance_mdi": [{"feature": "distance_coast_m", "importance": 0.252596}, {"feature": "depth", "importance": 0.187362}, {"feature": "wind_speed_10m_90d", "importance": 0.013831}, {"feature": "tmin_180d", "importance": 0.012653}, {"feature": "relative_humidity_2m_7d", "importance": 0.011907}, {"feature": "wind_speed_10m_30d", "importance": 0.010769}, {"feature": "soil_temperature_100_to_255cm_180d", "importance": 0.010373}, {"feature": "soil_moisture_7_to_28cm_90d", "importance": 0.009662}, {"feature": "et0_fao_evapotranspiration_7d", "importance": 0.009188}, {"feature": "wind_speed_10m_7d", "importance": 0.009122}, {"feature": "surface_pressure_7d", "importance": 0.00884}, {"feature": "surface_pressure_30d", "importance": 0.00863}, {"feature": "cloud_cover_7d", "importance": 0.008611}, {"feature": "relative_humidity_2m_30d", "importance": 0.008568}, {"feature": "temperature_2m_180d", "importance": 0.008544}, {"feature": "wind_speed_10m_180d", "importance": 0.008396}, {"feature": "soil_temperature_100_to_255cm_90d", "importance": 0.008102}, {"feature": "soil_moisture_0_to_7cm_180d", "importance": 0.00809}, {"feature": "pet_7d", "importance": 0.007941}, {"feature": "p_minus_pet_90d", "importance": 0.007887}, {"feature": "soil_moisture_28_to_100cm_90d", "importance": 0.007881}, {"feature": "cloud_cover_30d", "importance": 0.007869}, {"feature": "pr_90d", "importance": 0.007741}, {"feature": "et0_fao_evapotranspiration_180d", "importance": 0.00749}, {"feature": "soil_moisture_28_to_100cm_7d", "importance": 0.00747}, {"feature": "soil_temperature_28_to_100cm_180d", "importance": 0.007453}, {"feature": "surface_pressure_180d", "importance": 0.00742}, {"feature": "pr_180d", "importance": 0.007379}, {"feature": "pet_180d", "importance": 0.007297}, {"feature": "shortwave_radiation_7d", "importance": 0.007297}, {"feature": "soil_temperature_0_to_7cm_180d", "importance": 0.007289}, {"feature": "pet_30d", "importance": 0.007243}, {"feature": "soil_moisture_100_to_255cm_180d", "importance": 0.007216}, {"feature": "soil_temperature_7_to_28cm_30d", "importance": 0.007171}, {"feature": "cloud_cover_90d", "importance": 0.006936}, {"feature": "shortwave_radiation_30d", "importance": 0.006774}, {"feature": "surface_pressure_90d", "importance": 0.006685}, {"feature": "tmin_30d", "importance": 0.006644}, {"feature": "tmin_90d", "importance": 0.006615}, {"feature": "soil_moisture_0_to_7cm_30d", "importance": 0.00659}, {"feature": "soil_temperature_28_to_100cm_30d", "importance": 0.006586}, {"feature": "soil_moisture_28_to_100cm_30d", "importance": 0.006555}, {"feature": "doy", "importance": 0.006526}, {"feature": "soil_moisture_7_to_28cm_180d", "importance": 0.006442}, {"feature": "et0_fao_evapotranspiration_30d", "importance": 0.006424}, {"feature": "soil_moisture_100_to_255cm_90d", "importance": 0.00631}, {"feature": "tmax_30d", "importance": 0.006286}, {"feature": "temperature_2m_90d", "importance": 0.006285}, {"feature": "soil_temperature_100_to_255cm_7d", "importance": 0.006219}, {"feature": "pr_7d", "importance": 0.006218}, {"feature": "year", "importance": 0.006187}, {"feature": "soil_temperature_7_to_28cm_180d", "importance": 0.006177}, {"feature": "shortwave_radiation_90d", "importance": 0.006056}, {"feature": "soil_moisture_100_to_255cm_30d", "importance": 0.006037}, {"feature": "cloud_cover_180d", "importance": 0.006007}, {"feature": "shortwave_radiation_180d", "importance": 0.005982}, {"feature": "soil_temperature_28_to_100cm_90d", "importance": 0.00592}, {"feature": "soil_moisture_28_to_100cm_180d", "importance": 0.005838}, {"feature": "soil_moisture_0_to_7cm_7d", "importance": 0.005704}, {"feature": "relative_humidity_2m_180d", "importance": 0.0057}, {"feature": "pet_90d", "importance": 0.005673}, {"feature": "soil_temperature_100_to_255cm_30d", "importance": 0.005656}, {"feature": "pr_30d", "importance": 0.005611}, {"feature": "p_minus_pet_7d", "importance": 0.005591}, {"feature": "soil_moisture_0_to_7cm_90d", "importance": 0.005574}, {"feature": "soil_temperature_7_to_28cm_90d", "importance": 0.005562}, {"feature": "tmax_7d", "importance": 0.005548}, {"feature": "relative_humidity_2m_90d", "importance": 0.005545}, {"feature": "p_minus_pet_30d", "importance": 0.005423}, {"feature": "temperature_2m_30d", "importance": 0.005266}, {"feature": "et0_fao_evapotranspiration_90d", "importance": 0.005143}, {"feature": "p_minus_pet_180d", "importance": 0.005065}, {"feature": "soil_moisture_7_to_28cm_30d", "importance": 0.004922}, {"feature": "soil_temperature_0_to_7cm_30d", "importance": 0.004917}, {"feature": "soil_moisture_100_to_255cm_7d", "importance": 0.004756}, {"feature": "soil_temperature_0_to_7cm_7d", "importance": 0.004645}, {"feature": "soil_temperature_0_to_7cm_90d", "importance": 0.00453}, {"feature": "soil_moisture_7_to_28cm_7d", "importance": 0.004499}, {"feature": "tmin_7d", "importance": 0.004465}, {"feature": "tmax_180d", "importance": 0.004409}, {"feature": "tmax_90d", "importance": 0.004377}, {"feature": "soil_temperature_28_to_100cm_7d", "importance": 0.004264}, {"feature": "soil_temperature_7_to_28cm_7d", "importance": 0.004027}, {"feature": "temperature_2m_7d", "importance": 0.003656}, {"feature": "month", "importance": 0.001887}], "feature_importance_perm": [{"feature": "distance_coast_m", "importance": 0.148476, "std": 0.030765}, {"feature": "depth", "importance": 0.089367, "std": 0.032424}, {"feature": "soil_moisture_100_to_255cm_30d", "importance": 0.027778, "std": 0.027778}, {"feature": "relative_humidity_2m_7d", "importance": 0.022222, "std": 0.027217}, {"feature": "wind_speed_10m_7d", "importance": 0.022222, "std": 0.027217}, {"feature": "surface_pressure_180d", "importance": 0.018519, "std": 0.026189}, {"feature": "doy", "importance": 0.0124, "std": 0.023184}, {"feature": "cloud_cover_7d", "importance": 0.012143, "std": 0.031942}, {"feature": "pr_30d", "importance": 0.012119, "std": 0.022679}, {"feature": "shortwave_radiation_7d", "importance": 0.010853, "std": 0.023426}, {"feature": "shortwave_radiation_90d", "importance": 0.007267, "std": 0.018539}, {"feature": "soil_temperature_0_to_7cm_30d", "importance": 0.007126, "std": 0.018609}, {"feature": "soil_moisture_28_to_100cm_30d", "importance": 0.006728, "std": 0.020807}, {"feature": "et0_fao_evapotranspiration_90d", "importance": 0.005556, "std": 0.016667}, {"feature": "et0_fao_evapotranspiration_30d", "importance": 0.003704, "std": 0.013858}, {"feature": "soil_moisture_28_to_100cm_180d", "importance": 0.002579, "std": 0.01372}, {"feature": "tmin_7d", "importance": 0.001711, "std": 0.010027}, {"feature": "month", "importance": 0.0, "std": 0.0}, {"feature": "pr_7d", "importance": 0.0, "std": 0.0}, {"feature": "pet_7d", "importance": 0.0, "std": 0.0}, {"feature": "tmax_7d", "importance": 0.0, "std": 0.0}, {"feature": "soil_moisture_0_to_7cm_7d", "importance": 0.0, "std": 0.0}, {"feature": "soil_moisture_100_to_255cm_7d", "importance": 0.0, "std": 0.0}, {"feature": "soil_temperature_0_to_7cm_7d", "importance": 0.0, "std": 0.0}, {"feature": "soil_temperature_7_to_28cm_7d", "importance": 0.0, "std": 0.0}, {"feature": "p_minus_pet_7d", "importance": 0.0, "std": 0.0}, {"feature": "pet_30d", "importance": 0.0, "std": 0.0}, {"feature": "tmax_30d", "importance": 0.0, "std": 0.0}, {"feature": "wind_speed_10m_30d", "importance": 0.0, "std": 0.0}, {"feature": "soil_moisture_0_to_7cm_30d", "importance": 0.0, "std": 0.0}, {"feature": "soil_temperature_7_to_28cm_30d", "importance": 0.0, "std": 0.0}, {"feature": "soil_temperature_100_to_255cm_30d", "importance": 0.0, "std": 0.0}, {"feature": "p_minus_pet_30d", "importance": 0.0, "std": 0.0}, {"feature": "pr_90d", "importance": 0.0, "std": 0.0}, {"feature": "pet_90d", "importance": 0.0, "std": 0.0}, {"feature": "temperature_2m_90d", "importance": 0.0, "std": 0.0}, {"feature": "tmin_90d", "importance": 0.0, "std": 0.0}, {"feature": "tmax_90d", "importance": 0.0, "std": 0.0}, {"feature": "surface_pressure_90d", "importance": 0.0, "std": 0.0}, {"feature": "soil_temperature_0_to_7cm_90d", "importance": 0.0, "std": 0.0}, {"feature": "soil_temperature_7_to_28cm_90d", "importance": 0.0, "std": 0.0}, {"feature": "soil_temperature_28_to_100cm_90d", "importance": 0.0, "std": 0.0}, {"feature": "pet_180d", "importance": 0.0, "std": 0.0}, {"feature": "wind_speed_10m_180d", "importance": 0.0, "std": 0.0}, {"feature": "et0_fao_evapotranspiration_180d", "importance": 0.0, "std": 0.0}, {"feature": "shortwave_radiation_180d", "importance": 0.0, "std": 0.0}, {"feature": "soil_moisture_0_to_7cm_180d", "importance": 0.0, "std": 0.0}, {"feature": "soil_moisture_100_to_255cm_180d", "importance": 0.0, "std": 0.0}, {"feature": "p_minus_pet_180d", "importance": 0.0, "std": 0.0}, {"feature": "et0_fao_evapotranspiration_7d", "importance": -0.000281, "std": 0.001053}, {"feature": "temperature_2m_30d", "importance": -0.000281, "std": 0.001053}, {"feature": "cloud_cover_30d", "importance": -0.000281, "std": 0.001053}, {"feature": "soil_temperature_28_to_100cm_7d", "importance": -0.000563, "std": 0.001434}, {"feature": "soil_temperature_100_to_255cm_7d", "importance": -0.000703, "std": 0.001572}, {"feature": "soil_temperature_28_to_100cm_30d", "importance": -0.000703, "std": 0.001572}, {"feature": "pr_180d", "importance": -0.000703, "std": 0.001572}, {"feature": "soil_moisture_7_to_28cm_7d", "importance": -0.000844, "std": 0.001688}, {"feature": "relative_humidity_2m_90d", "importance": -0.000985, "std": 0.001785}, {"feature": "cloud_cover_180d", "importance": -0.000985, "std": 0.001785}, {"feature": "year", "importance": -0.001125, "std": 0.001866}, {"feature": "soil_moisture_100_to_255cm_90d", "importance": -0.001266, "std": 0.001934}, {"feature": "temperature_2m_7d", "importance": -0.001406, "std": 0.001989}, {"feature": "surface_pressure_7d", "importance": -0.001406, "std": 0.001989}, {"feature": "soil_moisture_7_to_28cm_180d", "importance": -0.001406, "std": 0.001989}, {"feature": "shortwave_radiation_30d", "importance": -0.001547, "std": 0.002033}, {"feature": "tmax_180d", "importance": -0.001688, "std": 0.002067}, {"feature": "surface_pressure_30d", "importance": -0.001828, "std": 0.002091}, {"feature": "soil_temperature_0_to_7cm_180d", "importance": -0.001828, "std": 0.002091}, {"feature": "soil_moisture_0_to_7cm_90d", "importance": -0.00211, "std": 0.00211}, {"feature": "soil_moisture_7_to_28cm_90d", "importance": -0.00211, "std": 0.00211}, {"feature": "soil_temperature_100_to_255cm_90d", "importance": -0.00211, "std": 0.00211}, {"feature": "temperature_2m_180d", "importance": -0.00211, "std": 0.00211}, {"feature": "soil_temperature_28_to_100cm_180d", "importance": -0.00211, "std": 0.00211}, {"feature": "wind_speed_10m_90d", "importance": -0.00225, "std": 0.002105}, {"feature": "p_minus_pet_90d", "importance": -0.00225, "std": 0.002105}, {"feature": "relative_humidity_2m_180d", "importance": -0.002391, "std": 0.002091}, {"feature": "soil_moisture_28_to_100cm_7d", "importance": -0.002532, "std": 0.002067}, {"feature": "cloud_cover_90d", "importance": -0.002672, "std": 0.002033}, {"feature": "soil_temperature_7_to_28cm_180d", "importance": -0.002672, "std": 0.002033}, {"feature": "relative_humidity_2m_30d", "importance": -0.002813, "std": 0.001989}, {"feature": "soil_moisture_7_to_28cm_30d", "importance": -0.002813, "std": 0.001989}, {"feature": "tmin_30d", "importance": -0.002954, "std": 0.001934}, {"feature": "soil_moisture_28_to_100cm_90d", "importance": -0.002954, "std": 0.001934}, {"feature": "soil_temperature_100_to_255cm_180d", "importance": -0.004782, "std": 0.002827}, {"feature": "tmin_180d", "importance": -0.010478, "std": 0.036781}], "feature_names": ["distance_coast_m", "depth", "doy", "year", "month", "pr_7d", "pet_7d", "temperature_2m_7d", "tmin_7d", "tmax_7d", "relative_humidity_2m_7d", "wind_speed_10m_7d", "et0_fao_evapotranspiration_7d", "shortwave_radiation_7d", "surface_pressure_7d", "cloud_cover_7d", "soil_moisture_0_to_7cm_7d", "soil_moisture_7_to_28cm_7d", "soil_moisture_28_to_100cm_7d", "soil_moisture_100_to_255cm_7d", "soil_temperature_0_to_7cm_7d", "soil_temperature_7_to_28cm_7d", "soil_temperature_28_to_100cm_7d", "soil_temperature_100_to_255cm_7d", "p_minus_pet_7d", "pr_30d", "pet_30d", "temperature_2m_30d", "tmin_30d", "tmax_30d", "relative_humidity_2m_30d", "wind_speed_10m_30d", "et0_fao_evapotranspiration_30d", "shortwave_radiation_30d", "surface_pressure_30d", "cloud_cover_30d", "soil_moisture_0_to_7cm_30d", "soil_moisture_7_to_28cm_30d", "soil_moisture_28_to_100cm_30d", "soil_moisture_100_to_255cm_30d", "soil_temperature_0_to_7cm_30d", "soil_temperature_7_to_28cm_30d", "soil_temperature_28_to_100cm_30d", "soil_temperature_100_to_255cm_30d", "p_minus_pet_30d", "pr_90d", "pet_90d", "temperature_2m_90d", "tmin_90d", "tmax_90d", "relative_humidity_2m_90d", "wind_speed_10m_90d", "et0_fao_evapotranspiration_90d", "shortwave_radiation_90d", "surface_pressure_90d", "cloud_cover_90d", "soil_moisture_0_to_7cm_90d", "soil_moisture_7_to_28cm_90d", "soil_moisture_28_to_100cm_90d", "soil_moisture_100_to_255cm_90d", "soil_temperature_0_to_7cm_90d", "soil_temperature_7_to_28cm_90d", "soil_temperature_28_to_100cm_90d", "soil_temperature_100_to_255cm_90d", "p_minus_pet_90d", "pr_180d", "pet_180d", "temperature_2m_180d", "tmin_180d", "tmax_180d", "relative_humidity_2m_180d", "wind_speed_10m_180d", "et0_fao_evapotranspiration_180d", "shortwave_radiation_180d", "surface_pressure_180d", "cloud_cover_180d", "soil_moisture_0_to_7cm_180d", "soil_moisture_7_to_28cm_180d", "soil_moisture_28_to_100cm_180d", "soil_moisture_100_to_255cm_180d", "soil_temperature_0_to_7cm_180d", "soil_temperature_7_to_28cm_180d", "soil_temperature_28_to_100cm_180d", "soil_temperature_100_to_255cm_180d", "p_minus_pet_180d"], "n_obs": 360, "class_distribution": {"fresh": 316, "saline": 25, "brackish": 19}}, "tordera": {"RandomForest": {"cv_accuracy_mean": 0.9418, "cv_accuracy_std": 0.0179, "cv_balanced_acc_mean": 0.4244, "cv_macro_f1_mean": 0.4201, "cv_macro_f1_std": 0.078, "confusion_matrix": [[276, 5, 0], [10, 0, 0], [2, 0, 0]], "class_names": ["fresh", "brackish", "saline"], "classification_report": {"fresh": {"precision": 0.9583333333333334, "recall": 0.9822064056939501, "f1-score": 0.9701230228471002, "support": 281.0}, "brackish": {"precision": 0.0, "recall": 0.0, "f1-score": 0.0, "support": 10.0}, "saline": {"precision": 0.0, "recall": 0.0, "f1-score": 0.0, "support": 2.0}, "accuracy": 0.9419795221843004, "macro avg": {"precision": 0.3194444444444445, "recall": 0.3274021352313167, "f1-score": 0.3233743409490334, "support": 293.0}, "weighted avg": {"precision": 0.9190841865756543, "recall": 0.9419795221843004, "f1-score": 0.9303910219113828, "support": 293.0}}}, "GradientBoosting": {"cv_accuracy_mean": 0.9281, "cv_accuracy_std": 0.028, "cv_balanced_acc_mean": 0.4173, "cv_macro_f1_mean": 0.3851, "cv_macro_f1_std": 0.0795, "confusion_matrix": [[272, 8, 1], [10, 0, 0], [2, 0, 0]], "class_names": ["fresh", "brackish", "saline"], "classification_report": {"fresh": {"precision": 0.9577464788732394, "recall": 0.9679715302491103, "f1-score": 0.9628318584070796, "support": 281.0}, "brackish": {"precision": 0.0, "recall": 0.0, "f1-score": 0.0, "support": 10.0}, "saline": {"precision": 0.0, "recall": 0.0, "f1-score": 0.0, "support": 2.0}, "accuracy": 0.9283276450511946, "macro avg": {"precision": 0.3192488262910798, "recall": 0.32265717674970346, "f1-score": 0.3209439528023599, "support": 293.0}, "weighted avg": {"precision": 0.9185213671105129, "recall": 0.9283276450511946, "f1-score": 0.9233984717146395, "support": 293.0}}}, "feature_importance_mdi": [{"feature": "distance_coast_m", "importance": 0.099939}, {"feature": "depth", "importance": 0.077352}, {"feature": "wind_speed_10m_7d", "importance": 0.047492}, {"feature": "year", "importance": 0.027919}, {"feature": "tmin_30d", "importance": 0.023563}, {"feature": "et0_fao_evapotranspiration_30d", "importance": 0.021735}, {"feature": "soil_moisture_100_to_255cm_30d", "importance": 0.021686}, {"feature": "soil_moisture_100_to_255cm_90d", "importance": 0.021616}, {"feature": "soil_moisture_100_to_255cm_7d", "importance": 0.021115}, {"feature": "p_minus_pet_30d", "importance": 0.019137}, {"feature": "wind_speed_10m_90d", "importance": 0.01905}, {"feature": "doy", "importance": 0.018735}, {"feature": "soil_moisture_100_to_255cm_180d", "importance": 0.018701}, {"feature": "soil_moisture_0_to_7cm_30d", "importance": 0.018293}, {"feature": "soil_moisture_7_to_28cm_30d", "importance": 0.018152}, {"feature": "tmax_7d", "importance": 0.016645}, {"feature": "temperature_2m_30d", "importance": 0.016101}, {"feature": "relative_humidity_2m_30d", "importance": 0.015985}, {"feature": "wind_speed_10m_30d", "importance": 0.015927}, {"feature": "relative_humidity_2m_7d", "importance": 0.015083}, {"feature": "surface_pressure_7d", "importance": 0.014753}, {"feature": "surface_pressure_30d", "importance": 0.014361}, {"feature": "shortwave_radiation_90d", "importance": 0.014049}, {"feature": "soil_temperature_7_to_28cm_30d", "importance": 0.013854}, {"feature": "shortwave_radiation_30d", "importance": 0.013663}, {"feature": "surface_pressure_180d", "importance": 0.013642}, {"feature": "soil_moisture_0_to_7cm_7d", "importance": 0.013455}, {"feature": "soil_moisture_7_to_28cm_7d", "importance": 0.01307}, {"feature": "pr_7d", "importance": 0.012042}, {"feature": "temperature_2m_7d", "importance": 0.011648}, {"feature": "soil_moisture_28_to_100cm_180d", "importance": 0.011572}, {"feature": "soil_moisture_28_to_100cm_30d", "importance": 0.011337}, {"feature": "cloud_cover_7d", "importance": 0.011144}, {"feature": "cloud_cover_90d", "importance": 0.011016}, {"feature": "tmin_7d", "importance": 0.011002}, {"feature": "pet_30d", "importance": 0.010721}, {"feature": "tmax_30d", "importance": 0.010437}, {"feature": "shortwave_radiation_180d", "importance": 0.009975}, {"feature": "surface_pressure_90d", "importance": 0.009119}, {"feature": "soil_moisture_28_to_100cm_7d", "importance": 0.008454}, {"feature": "p_minus_pet_90d", "importance": 0.008308}, {"feature": "soil_moisture_28_to_100cm_90d", "importance": 0.008167}, {"feature": "pr_30d", "importance": 0.007751}, {"feature": "wind_speed_10m_180d", "importance": 0.007679}, {"feature": "soil_temperature_28_to_100cm_7d", "importance": 0.007484}, {"feature": "relative_humidity_2m_180d", "importance": 0.007289}, {"feature": "soil_temperature_100_to_255cm_180d", "importance": 0.007242}, {"feature": "soil_temperature_0_to_7cm_7d", "importance": 0.007097}, {"feature": "pet_7d", "importance": 0.006977}, {"feature": "soil_temperature_0_to_7cm_30d", "importance": 0.006707}, {"feature": "p_minus_pet_180d", "importance": 0.006556}, {"feature": "pr_180d", "importance": 0.00632}, {"feature": "soil_temperature_100_to_255cm_7d", "importance": 0.006016}, {"feature": "soil_moisture_0_to_7cm_180d", "importance": 0.006005}, {"feature": "soil_temperature_7_to_28cm_7d", "importance": 0.005992}, {"feature": "cloud_cover_30d", "importance": 0.00586}, {"feature": "shortwave_radiation_7d", "importance": 0.005831}, {"feature": "et0_fao_evapotranspiration_90d", "importance": 0.005502}, {"feature": "soil_temperature_7_to_28cm_90d", "importance": 0.004835}, {"feature": "pr_90d", "importance": 0.004725}, {"feature": "soil_temperature_100_to_255cm_30d", "importance": 0.0047}, {"feature": "soil_temperature_28_to_100cm_30d", "importance": 0.004567}, {"feature": "pet_90d", "importance": 0.00442}, {"feature": "soil_moisture_0_to_7cm_90d", "importance": 0.00426}, {"feature": "soil_moisture_7_to_28cm_180d", "importance": 0.004123}, {"feature": "soil_temperature_28_to_100cm_90d", "importance": 0.004103}, {"feature": "tmax_90d", "importance": 0.003851}, {"feature": "p_minus_pet_7d", "importance": 0.003777}, {"feature": "et0_fao_evapotranspiration_7d", "importance": 0.003707}, {"feature": "et0_fao_evapotranspiration_180d", "importance": 0.003409}, {"feature": "soil_moisture_7_to_28cm_90d", "importance": 0.003308}, {"feature": "pet_180d", "importance": 0.003047}, {"feature": "tmin_90d", "importance": 0.002963}, {"feature": "cloud_cover_180d", "importance": 0.002807}, {"feature": "soil_temperature_0_to_7cm_90d", "importance": 0.002689}, {"feature": "relative_humidity_2m_90d", "importance": 0.002417}, {"feature": "temperature_2m_180d", "importance": 0.002397}, {"feature": "soil_temperature_7_to_28cm_180d", "importance": 0.002333}, {"feature": "soil_temperature_0_to_7cm_180d", "importance": 0.002296}, {"feature": "soil_temperature_100_to_255cm_90d", "importance": 0.001988}, {"feature": "soil_temperature_28_to_100cm_180d", "importance": 0.00178}, {"feature": "tmax_180d", "importance": 0.001646}, {"feature": "temperature_2m_90d", "importance": 0.001628}, {"feature": "tmin_180d", "importance": 0.001415}, {"feature": "month", "importance": 0.00049}], "feature_importance_perm": [{"feature": "depth", "importance": 0.003756, "std": 0.004354}, {"feature": "distance_coast_m", "importance": 0.001878, "std": 0.003114}, {"feature": "doy", "importance": 0.0, "std": 0.0}, {"feature": "year", "importance": 0.0, "std": 0.0}, {"feature": "month", "importance": 0.0, "std": 0.0}, {"feature": "pr_7d", "importance": 0.0, "std": 0.0}, {"feature": "pet_7d", "importance": 0.0, "std": 0.0}, {"feature": "temperature_2m_7d", "importance": 0.0, "std": 0.0}, {"feature": "tmin_7d", "importance": 0.0, "std": 0.0}, {"feature": "tmax_7d", "importance": 0.0, "std": 0.0}, {"feature": "relative_humidity_2m_7d", "importance": 0.0, "std": 0.0}, {"feature": "wind_speed_10m_7d", "importance": 0.0, "std": 0.0}, {"feature": "et0_fao_evapotranspiration_7d", "importance": 0.0, "std": 0.0}, {"feature": "shortwave_radiation_7d", "importance": 0.0, "std": 0.0}, {"feature": "surface_pressure_7d", "importance": 0.0, "std": 0.0}, {"feature": "cloud_cover_7d", "importance": 0.0, "std": 0.0}, {"feature": "soil_moisture_0_to_7cm_7d", "importance": 0.0, "std": 0.0}, {"feature": "soil_moisture_7_to_28cm_7d", "importance": 0.0, "std": 0.0}, {"feature": "soil_moisture_28_to_100cm_7d", "importance": 0.0, "std": 0.0}, {"feature": "soil_moisture_100_to_255cm_7d", "importance": 0.0, "std": 0.0}, {"feature": "soil_temperature_0_to_7cm_7d", "importance": 0.0, "std": 0.0}, {"feature": "soil_temperature_7_to_28cm_7d", "importance": 0.0, "std": 0.0}, {"feature": "soil_temperature_28_to_100cm_7d", "importance": 0.0, "std": 0.0}, {"feature": "soil_temperature_100_to_255cm_7d", "importance": 0.0, "std": 0.0}, {"feature": "p_minus_pet_7d", "importance": 0.0, "std": 0.0}, {"feature": "pr_30d", "importance": 0.0, "std": 0.0}, {"feature": "pet_30d", "importance": 0.0, "std": 0.0}, {"feature": "temperature_2m_30d", "importance": 0.0, "std": 0.0}, {"feature": "tmin_30d", "importance": 0.0, "std": 0.0}, {"feature": "tmax_30d", "importance": 0.0, "std": 0.0}, {"feature": "relative_humidity_2m_30d", "importance": 0.0, "std": 0.0}, {"feature": "wind_speed_10m_30d", "importance": 0.0, "std": 0.0}, {"feature": "et0_fao_evapotranspiration_30d", "importance": 0.0, "std": 0.0}, {"feature": "shortwave_radiation_30d", "importance": 0.0, "std": 0.0}, {"feature": "surface_pressure_30d", "importance": 0.0, "std": 0.0}, {"feature": "cloud_cover_30d", "importance": 0.0, "std": 0.0}, {"feature": "soil_moisture_0_to_7cm_30d", "importance": 0.0, "std": 0.0}, {"feature": "soil_moisture_7_to_28cm_30d", "importance": 0.0, "std": 0.0}, {"feature": "soil_moisture_28_to_100cm_30d", "importance": 0.0, "std": 0.0}, {"feature": "soil_moisture_100_to_255cm_30d", "importance": 0.0, "std": 0.0}, {"feature": "soil_temperature_0_to_7cm_30d", "importance": 0.0, "std": 0.0}, {"feature": "soil_temperature_7_to_28cm_30d", "importance": 0.0, "std": 0.0}, {"feature": "soil_temperature_28_to_100cm_30d", "importance": 0.0, "std": 0.0}, {"feature": "soil_temperature_100_to_255cm_30d", "importance": 0.0, "std": 0.0}, {"feature": "p_minus_pet_30d", "importance": 0.0, "std": 0.0}, {"feature": "pr_90d", "importance": 0.0, "std": 0.0}, {"feature": "pet_90d", "importance": 0.0, "std": 0.0}, {"feature": "temperature_2m_90d", "importance": 0.0, "std": 0.0}, {"feature": "tmin_90d", "importance": 0.0, "std": 0.0}, {"feature": "tmax_90d", "importance": 0.0, "std": 0.0}, {"feature": "relative_humidity_2m_90d", "importance": 0.0, "std": 0.0}, {"feature": "wind_speed_10m_90d", "importance": 0.0, "std": 0.0}, {"feature": "et0_fao_evapotranspiration_90d", "importance": 0.0, "std": 0.0}, {"feature": "shortwave_radiation_90d", "importance": 0.0, "std": 0.0}, {"feature": "surface_pressure_90d", "importance": 0.0, "std": 0.0}, {"feature": "cloud_cover_90d", "importance": 0.0, "std": 0.0}, {"feature": "soil_moisture_0_to_7cm_90d", "importance": 0.0, "std": 0.0}, {"feature": "soil_moisture_7_to_28cm_90d", "importance": 0.0, "std": 0.0}, {"feature": "soil_moisture_28_to_100cm_90d", "importance": 0.0, "std": 0.0}, {"feature": "soil_moisture_100_to_255cm_90d", "importance": 0.0, "std": 0.0}, {"feature": "soil_temperature_0_to_7cm_90d", "importance": 0.0, "std": 0.0}, {"feature": "soil_temperature_7_to_28cm_90d", "importance": 0.0, "std": 0.0}, {"feature": "soil_temperature_28_to_100cm_90d", "importance": 0.0, "std": 0.0}, {"feature": "soil_temperature_100_to_255cm_90d", "importance": 0.0, "std": 0.0}, {"feature": "p_minus_pet_90d", "importance": 0.0, "std": 0.0}, {"feature": "pr_180d", "importance": 0.0, "std": 0.0}, {"feature": "pet_180d", "importance": 0.0, "std": 0.0}, {"feature": "temperature_2m_180d", "importance": 0.0, "std": 0.0}, {"feature": "tmin_180d", "importance": 0.0, "std": 0.0}, {"feature": "tmax_180d", "importance": 0.0, "std": 0.0}, {"feature": "relative_humidity_2m_180d", "importance": 0.0, "std": 0.0}, {"feature": "wind_speed_10m_180d", "importance": 0.0, "std": 0.0}, {"feature": "et0_fao_evapotranspiration_180d", "importance": 0.0, "std": 0.0}, {"feature": "shortwave_radiation_180d", "importance": 0.0, "std": 0.0}, {"feature": "surface_pressure_180d", "importance": 0.0, "std": 0.0}, {"feature": "cloud_cover_180d", "importance": 0.0, "std": 0.0}, {"feature": "soil_moisture_0_to_7cm_180d", "importance": 0.0, "std": 0.0}, {"feature": "soil_moisture_7_to_28cm_180d", "importance": 0.0, "std": 0.0}, {"feature": "soil_moisture_28_to_100cm_180d", "importance": 0.0, "std": 0.0}, {"feature": "soil_moisture_100_to_255cm_180d", "importance": 0.0, "std": 0.0}, {"feature": "soil_temperature_0_to_7cm_180d", "importance": 0.0, "std": 0.0}, {"feature": "soil_temperature_7_to_28cm_180d", "importance": 0.0, "std": 0.0}, {"feature": "soil_temperature_28_to_100cm_180d", "importance": 0.0, "std": 0.0}, {"feature": "soil_temperature_100_to_255cm_180d", "importance": 0.0, "std": 0.0}, {"feature": "p_minus_pet_180d", "importance": 0.0, "std": 0.0}], "feature_names": ["distance_coast_m", "depth", "doy", "year", "month", "pr_7d", "pet_7d", "temperature_2m_7d", "tmin_7d", "tmax_7d", "relative_humidity_2m_7d", "wind_speed_10m_7d", "et0_fao_evapotranspiration_7d", "shortwave_radiation_7d", "surface_pressure_7d", "cloud_cover_7d", "soil_moisture_0_to_7cm_7d", "soil_moisture_7_to_28cm_7d", "soil_moisture_28_to_100cm_7d", "soil_moisture_100_to_255cm_7d", "soil_temperature_0_to_7cm_7d", "soil_temperature_7_to_28cm_7d", "soil_temperature_28_to_100cm_7d", "soil_temperature_100_to_255cm_7d", "p_minus_pet_7d", "pr_30d", "pet_30d", "temperature_2m_30d", "tmin_30d", "tmax_30d", "relative_humidity_2m_30d", "wind_speed_10m_30d", "et0_fao_evapotranspiration_30d", "shortwave_radiation_30d", "surface_pressure_30d", "cloud_cover_30d", "soil_moisture_0_to_7cm_30d", "soil_moisture_7_to_28cm_30d", "soil_moisture_28_to_100cm_30d", "soil_moisture_100_to_255cm_30d", "soil_temperature_0_to_7cm_30d", "soil_temperature_7_to_28cm_30d", "soil_temperature_28_to_100cm_30d", "soil_temperature_100_to_255cm_30d", "p_minus_pet_30d", "pr_90d", "pet_90d", "temperature_2m_90d", "tmin_90d", "tmax_90d", "relative_humidity_2m_90d", "wind_speed_10m_90d", "et0_fao_evapotranspiration_90d", "shortwave_radiation_90d", "surface_pressure_90d", "cloud_cover_90d", "soil_moisture_0_to_7cm_90d", "soil_moisture_7_to_28cm_90d", "soil_moisture_28_to_100cm_90d", "soil_moisture_100_to_255cm_90d", "soil_temperature_0_to_7cm_90d", "soil_temperature_7_to_28cm_90d", "soil_temperature_28_to_100cm_90d", "soil_temperature_100_to_255cm_90d", "p_minus_pet_90d", "pr_180d", "pet_180d", "temperature_2m_180d", "tmin_180d", "tmax_180d", "relative_humidity_2m_180d", "wind_speed_10m_180d", "et0_fao_evapotranspiration_180d", "shortwave_radiation_180d", "surface_pressure_180d", "cloud_cover_180d", "soil_moisture_0_to_7cm_180d", "soil_moisture_7_to_28cm_180d", "soil_moisture_28_to_100cm_180d", "soil_moisture_100_to_255cm_180d", "soil_temperature_0_to_7cm_180d", "soil_temperature_7_to_28cm_180d", "soil_temperature_28_to_100cm_180d", "soil_temperature_100_to_255cm_180d", "p_minus_pet_180d"], "n_obs": 293, "class_distribution": {"fresh": 281, "brackish": 10, "saline": 2}}};
+
+const COLORS = {ter:'#1a4a3a', tordera:'#2a3d6b'};
+const CLASS_COLORS = {fresh:'#1D9E75', brackish:'#EF9F27', saline:'#E24B4A'};
+let current = 'ter';
+let cmModel = 'rf';
+let fiMode  = 'mdi';
+let overviewChart=null, perclassChart=null;
+
+function switchCase(name){
+  current = name;
+  ['ter','tordera'].forEach(n=>{
+    document.getElementById('btn-'+n).className = 'case-btn'+(n===name?' active-'+n:'');
+  });
+  document.documentElement.style.setProperty('--active-color', COLORS[name]);
+  document.documentElement.style.setProperty('--active-bg', COLORS[name]+'12');
+  updateMetrics();
+  updateOverview();
+  updateCM();
+  updateFI();
+  updatePerclass();
+  const active = document.querySelector('nav a.active');
+  if(active) showPanel(active.getAttribute('data-panel'), active);
+  else showPanel('overview', document.querySelector('nav a'));
+}
+
+function showPanel(id, el){
+  if(event) event.preventDefault();
+  document.querySelectorAll('.panel').forEach(p=>p.classList.remove('active'));
+  document.querySelectorAll('.nav-link').forEach(a=>a.classList.remove('active'));
+  document.getElementById('panel-'+id).classList.add('active');
+  el.classList.add('active');
+}
+
+Chart.defaults.font.family = "'DM Mono',monospace";
+Chart.defaults.font.size   = 11;
+Chart.defaults.color       = '#9a9a90';
+
+function r(){ return RESULTS[current]; }
+
+// ── METRICS ─────────────────────────────────────────────────────────────────
+function updateMetrics(){
+  const d = r();
+  const rf = d.RandomForest, gb = d.GradientBoosting;
+  const cd = d.class_distribution;
+  document.getElementById('metrics').innerHTML = `
+    <div class="metric"><div class="metric-label">Observations</div><div class="metric-value">${d.n_obs}</div><div class="metric-sub">Cl measurements</div></div>
+    <div class="metric"><div class="metric-label">Fresh</div><div class="metric-value" style="color:var(--fresh)">${cd.fresh||0}</div><div class="metric-sub">&lt;250 mg/L</div></div>
+    <div class="metric"><div class="metric-label">Brackish</div><div class="metric-value" style="color:var(--brackish)">${cd.brackish||0}</div><div class="metric-sub">250–1000 mg/L</div></div>
+    <div class="metric"><div class="metric-label">Saline</div><div class="metric-value" style="color:var(--saline)">${cd.saline||0}</div><div class="metric-sub">&gt;1000 mg/L</div></div>
+    <div class="metric"><div class="metric-label">Best Bal.Acc</div><div class="metric-value">${Math.max(rf.cv_balanced_acc_mean,gb.cv_balanced_acc_mean).toFixed(2)}</div><div class="metric-sub">5-fold CV</div></div>
+    <div class="metric"><div class="metric-label">Best Macro-F1</div><div class="metric-value">${Math.max(rf.cv_macro_f1_mean,gb.cv_macro_f1_mean).toFixed(2)}</div><div class="metric-sub">5-fold CV</div></div>
+  `;
+}
+
+// ── OVERVIEW ─────────────────────────────────────────────────────────────────
+function updateOverview(){
+  const d = r();
+  const rf = d.RandomForest, gb = d.GradientBoosting;
+
+  document.getElementById('rfMetrics').innerHTML = `
+    <tr><td>Accuracy</td><td>${rf.cv_accuracy_mean.toFixed(3)} ± ${rf.cv_accuracy_std.toFixed(3)}</td></tr>
+    <tr><td>Balanced Acc.</td><td>${rf.cv_balanced_acc_mean.toFixed(3)}</td></tr>
+    <tr><td>Macro-F1</td><td>${rf.cv_macro_f1_mean.toFixed(3)} ± ${rf.cv_macro_f1_std.toFixed(3)}</td></tr>
+  `;
+  document.getElementById('gbMetrics').innerHTML = `
+    <tr><td>Accuracy</td><td>${gb.cv_accuracy_mean.toFixed(3)} ± ${gb.cv_accuracy_std.toFixed(3)}</td></tr>
+    <tr><td>Balanced Acc.</td><td>${gb.cv_balanced_acc_mean.toFixed(3)}</td></tr>
+    <tr><td>Macro-F1</td><td>${gb.cv_macro_f1_mean.toFixed(3)} ± ${gb.cv_macro_f1_std.toFixed(3)}</td></tr>
+  `;
+
+  // Alerts
+  const alerts = document.getElementById('overviewAlerts');
+  alerts.innerHTML = '';
+  const gbBetter = gb.cv_macro_f1_mean > rf.cv_macro_f1_mean;
+  const majorImbalance = (d.class_distribution.brackish||0) < 15 || (d.class_distribution.saline||0) < 5;
+  if(majorImbalance){
+    alerts.innerHTML += `<div class="alert alert-warn"><strong>Severe class imbalance.</strong> Minority classes have very few observations — balanced accuracy and macro-F1 are the only meaningful metrics.</div>`;
+  }
+  if(gbBetter && !majorImbalance){
+    alerts.innerHTML += `<div class="alert alert-good"><strong>Gradient Boosting outperforms Random Forest</strong> on macro-F1 (${gb.cv_macro_f1_mean.toFixed(2)} vs ${rf.cv_macro_f1_mean.toFixed(2)}). GB handles class imbalance better via sample weighting.</div>`;
+  }
+
+  if(overviewChart) overviewChart.destroy();
+  overviewChart = new Chart(document.getElementById('overviewChart'),{
+    type:'bar',
+    data:{
+      labels:['Accuracy','Balanced Acc.','Macro-F1'],
+      datasets:[
+        {label:'Random Forest',
+          data:[rf.cv_accuracy_mean, rf.cv_balanced_acc_mean, rf.cv_macro_f1_mean],
+          backgroundColor:'rgba(55,138,221,.7)',borderColor:'#378ADD',borderWidth:1},
+        {label:'Gradient Boosting',
+          data:[gb.cv_accuracy_mean, gb.cv_balanced_acc_mean, gb.cv_macro_f1_mean],
+          backgroundColor:'rgba(123,63,160,.7)',borderColor:'#7b3fa0',borderWidth:1},
+      ]
+    },
+    options:{responsive:true,maintainAspectRatio:false,
+      plugins:{legend:{display:true,position:'top',labels:{boxWidth:12}}},
+      scales:{y:{min:0,max:1,title:{display:true,text:'Score (CV mean)'}}}
+    }
+  });
+}
+
+// ── CONFUSION MATRIX ─────────────────────────────────────────────────────────
+function setCMModel(m){
+  cmModel = m;
+  document.getElementById('cmbtn-rf').className = 'model-btn'+(m==='rf'?' active-rf':'');
+  document.getElementById('cmbtn-gb').className = 'model-btn'+(m==='gb'?' active-gb':'');
+  updateCM();
+}
+function updateCM(){
+  const d = r();
+  const model = cmModel === 'rf' ? d.RandomForest : d.GradientBoosting;
+  const cm    = model.confusion_matrix;
+  const names = model.class_names;
+  const n     = names.length;
+  const totals= cm.map(row=>row.reduce((a,b)=>a+b,0));
+  const maxVal= Math.max(...cm.flat());
+
+  // build grid HTML
+  const cellSize = 70;
+  const gap = 3;
+  let html = `<div style="display:grid;grid-template-columns:${cellSize}px repeat(${n},${cellSize}px);gap:${gap}px;align-items:center;">`;
+  // header row: empty + predicted labels
+  html += `<div class="cm-label" style="text-align:right;font-size:.58rem;color:var(--ink3);padding-right:6px;">True ↓ Pred →</div>`;
+  names.forEach(pn=>{html+=`<div class="cm-label" style="color:${CLASS_COLORS[pn]||'#888'};font-weight:500;">${pn}</div>`;});
+  // data rows
+  for(let i=0;i<n;i++){
+    html += `<div class="cm-label" style="text-align:right;padding-right:8px;color:${CLASS_COLORS[names[i]]||'#888'};font-weight:500;">${names[i]}</div>`;
+    for(let j=0;j<n;j++){
+      const val = cm[i][j];
+      const pct = totals[i]>0 ? val/totals[i] : 0;
+      const isCorrect = i===j;
+      const intensity = Math.round(pct*200);
+      let bg, textColor;
+      if(isCorrect){
+        bg = `rgba(29,158,117,${0.1+pct*0.7})`;
+        textColor = pct>0.5 ? '#fff' : '#1D9E75';
+      } else if(val>0){
+        bg = `rgba(226,75,74,${0.1+pct*0.7})`;
+        textColor = pct>0.3 ? '#fff' : '#E24B4A';
+      } else {
+        bg = 'rgba(0,0,0,.04)';
+        textColor = '#ccc';
+      }
+      html += `<div class="cm-cell" style="background:${bg};color:${textColor};width:${cellSize}px;height:${cellSize}px;">
+        <div><div style="font-size:.9rem;">${val}</div><div style="font-size:.55rem;opacity:.8;">${(pct*100).toFixed(0)}%</div></div>
+      </div>`;
+    }
+  }
+  html += '</div>';
+  document.getElementById('cmGrid').innerHTML = html;
+
+  // analysis
+  let analysisHtml = '';
+  for(let i=0;i<n;i++){
+    const tp = cm[i][i];
+    const recall = totals[i]>0 ? (tp/totals[i]*100).toFixed(0) : 0;
+    analysisHtml += `<tr><td>${names[i]}</td><td>${tp}/${totals[i]} recalled (${recall}%)</td></tr>`;
+  }
+  document.getElementById('cmAnalysis').innerHTML = analysisHtml;
+
+  const modelLabel = cmModel==='rf'?'Random Forest':'Gradient Boosting';
+  document.getElementById('cmNote').textContent =
+    `${modelLabel} — aggregated from 5 CV folds. Diagonal = correct predictions.`;
+}
+
+// ── FEATURE IMPORTANCE ───────────────────────────────────────────────────────
+function setFIMode(m){
+  fiMode = m;
+  document.getElementById('fibtn-mdi').className  = 'model-btn'+(m==='mdi'?' active-rf':'');
+  document.getElementById('fibtn-perm').className = 'model-btn'+(m==='perm'?' active-rf':'');
+  updateFI();
+}
+function updateFI(){
+  const d  = r();
+  const key = fiMode === 'mdi' ? 'feature_importance_mdi' : 'feature_importance_perm';
+  const imp = d[key].slice(0,30);
+  const maxImp = Math.max(...imp.map(x=>x.importance));
+  const color  = COLORS[current];
+
+  let html = '';
+  imp.forEach(item=>{
+    const pct = maxImp>0 ? (item.importance/maxImp*100) : 0;
+    const tag = item.feature.replace(/_(\d+)d$/,' <span style="color:var(--ink3)">$1d</span>');
+    const val = item.importance > 0 ? item.importance.toFixed(4) : '—';
+    html += `<div class="feat-bar-wrap">
+      <div class="feat-label"><span>${item.feature}</span><span>${val}</span></div>
+      <div class="feat-bar-bg"><div class="feat-bar-fill" style="width:${pct}%;background:${color};"></div></div>
+    </div>`;
+  });
+  document.getElementById('featureImportanceBars').innerHTML = html;
+
+  const notes = {
+    mdi:  'MDI (Gini impurity) from Random Forest trained on full dataset (500 trees). Can overestimate high-cardinality or correlated features.',
+    perm: 'Permutation importance: drop in balanced accuracy when feature values are randomly shuffled on a 25% held-out split (30 repeats). More reliable indicator of true predictive value.'
+  };
+  document.getElementById('fiNote').textContent = notes[fiMode];
+}
+
+// ── PER-CLASS METRICS ────────────────────────────────────────────────────────
+function updatePerclass(){
+  const d   = r();
+  const classes = d.RandomForest.class_names;
+  const metrics = ['precision','recall','f1-score'];
+  const mLabels = ['Precision','Recall','F1-score'];
+
+  const rfCR = d.RandomForest.classification_report;
+  const gbCR = d.GradientBoosting.classification_report;
+
+  const datasets = [];
+  classes.forEach((cls,ci)=>{
+    const rfVals = metrics.map(m => (rfCR[cls] ? rfCR[cls][m] : 0) || 0);
+    const gbVals = metrics.map(m => (gbCR[cls] ? gbCR[cls][m] : 0) || 0);
+    datasets.push({
+      label:`RF — ${cls}`,
+      data: rfVals,
+      backgroundColor: CLASS_COLORS[cls]+'55',
+      borderColor: CLASS_COLORS[cls],
+      borderWidth:1.5,
+      borderDash:[],
+    });
+    datasets.push({
+      label:`GB — ${cls}`,
+      data: gbVals,
+      backgroundColor: CLASS_COLORS[cls]+'22',
+      borderColor: CLASS_COLORS[cls],
+      borderWidth:1.5,
+      borderDash:[4,3],
+    });
+  });
+
+  if(perclassChart) perclassChart.destroy();
+  perclassChart = new Chart(document.getElementById('perclassChart'),{
+    type:'bar',
+    data:{labels: mLabels.flatMap(m=>classes.map(c=>`${m}\n${c}`)),
+      datasets:[
+        {label:'Random Forest',
+          data: classes.flatMap(cls=>metrics.map(m=>rfCR[cls]?rfCR[cls][m]||0:0)),
+          backgroundColor: classes.flatMap(cls=>metrics.map(()=>CLASS_COLORS[cls]+'88')),
+          borderColor: classes.flatMap(cls=>metrics.map(()=>CLASS_COLORS[cls])),
+          borderWidth:1},
+        {label:'Gradient Boosting',
+          data: classes.flatMap(cls=>metrics.map(m=>gbCR[cls]?gbCR[cls][m]||0:0)),
+          backgroundColor: classes.flatMap(cls=>metrics.map(()=>CLASS_COLORS[cls]+'33')),
+          borderColor: classes.flatMap(cls=>metrics.map(()=>CLASS_COLORS[cls])),
+          borderWidth:1,borderDash:[4,3]},
+      ]
+    },
+    options:{responsive:true,maintainAspectRatio:false,
+      plugins:{legend:{display:true,position:'top',labels:{boxWidth:12}}},
+      scales:{
+        x:{ticks:{font:{size:9},maxRotation:45}},
+        y:{min:0,max:1,title:{display:true,text:'Score'}}
+      }
+    }
+  });
+
+  // cards
+  let cardsHtml = '';
+  classes.forEach(cls=>{
+    const rfM = rfCR[cls]||{};
+    const gbM = gbCR[cls]||{};
+    const n   = rfM.support||0;
+    cardsHtml += `<div class="card">
+      <div class="card-title" style="color:${CLASS_COLORS[cls]}">${cls} · n=${n}</div>
+      <table>
+        <tr><td></td><td>RF</td><td>GB</td></tr>
+        <tr><td>Precision</td><td>${(rfM.precision||0).toFixed(2)}</td><td>${(gbM.precision||0).toFixed(2)}</td></tr>
+        <tr><td>Recall</td><td>${(rfM.recall||0).toFixed(2)}</td><td>${(gbM.recall||0).toFixed(2)}</td></tr>
+        <tr><td>F1-score</td><td>${(rfM['f1-score']||0).toFixed(2)}</td><td>${(gbM['f1-score']||0).toFixed(2)}</td></tr>
+      </table>
+    </div>`;
+  });
+  document.getElementById('perclassCards').innerHTML = cardsHtml;
+}
+
+// init
+switchCase('ter');
+</script>
+</body>
+</html>
